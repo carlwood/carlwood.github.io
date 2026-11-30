@@ -97,8 +97,10 @@
   const readyGrid = document.getElementById("ready-grid");
 
   const MAX_PREP = 10;
-  const READY_STAYS_MS = 30000;
-  let next = 100 + Math.floor(Math.random() * 800);
+  const MIN_PREP = 3;
+  const MIN_MS = 40000;
+  const MAX_MS = 70000;
+  let next = 1 + Math.floor(Math.random() * 300);
 
   const rand = (min, max) => min + Math.random() * (max - min);
 
@@ -109,20 +111,17 @@
     return el;
   }
 
-  const MIN_READY_GAP_MS = 4000;
+  const MIN_READY_GAP_MS = 8000;
   let nextReadySlot = 0;
 
   function addOrder(prepTime) {
     const n = next++;
-    if (next > 999) next = 100;
+    if (next > 300) next = 1;
     const el = makeNum(n);
     prepGrid.appendChild(el);
-    // Most orders take about the same time, so they finish roughly in order.
-    // Now and then a complex order takes longer and gets overtaken.
-    if (prepTime === undefined) {
-      prepTime = rand(15000, 23000);
-      if (Math.random() < 0.15) prepTime += rand(20000, 40000);
-    }
+    // Each order takes 40–70 seconds, so they finish roughly in order
+    // but a slower one sometimes gets overtaken.
+    if (prepTime === undefined) prepTime = rand(MIN_MS, MAX_MS);
     setTimeout(() => markReady(el, n), prepTime);
   }
 
@@ -135,18 +134,20 @@
     }
     nextReadySlot = now + MIN_READY_GAP_MS;
     prepEl.remove();
+    // Keep the preparing column from running empty
+    if (prepGrid.children.length < MIN_PREP) addOrder();
     const el = makeNum(n);
     readyGrid.appendChild(el);
-    setTimeout(() => el.remove(), READY_STAYS_MS + rand(0, 30000));
+    setTimeout(() => el.remove(), rand(MIN_MS, MAX_MS));
   }
 
   function loop() {
     if (prepGrid.children.length < MAX_PREP) addOrder();
-    setTimeout(loop, rand(6000, 14000));
+    setTimeout(loop, rand(MIN_MS, MAX_MS));
   }
 
   // Start with a few orders already on the board, as if they were placed a while apart
-  for (let i = 0; i < 5; i++) addOrder(3000 + i * 7000 + rand(0, 3000));
+  for (let i = 0; i < 4; i++) addOrder(10000 + i * 15000 + rand(0, 5000));
   loop();
 </script>
 </body>
